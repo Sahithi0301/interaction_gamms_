@@ -1,0 +1,4 @@
+# Disable Git LFS for all files
+*.png !filter !diff !merge
+*.jpg !filter !diff !merge
+*.jpeg !filter !diff !merge
