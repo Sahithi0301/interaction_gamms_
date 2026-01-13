@@ -4,7 +4,38 @@
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
    <title>GAMM Interactions</title>
+
+
    <style>
+            .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+          }
+
+          .help-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            color: #232425;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+          }
+
+          .help-link:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+          }
+
+
        * {
            margin: 0;
            padding: 0;
@@ -175,6 +206,91 @@
            border-color: #3b4047;
            color: #3d3d40;
        }
+
+       /* ===== Manual Modal ===== */
+      .manual-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        backdrop-filter: blur(6px);
+        z-index: 1200;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+      }
+
+      .manual-modal {
+        background: white;
+        width: min(900px, 92vw);
+        max-height: 85vh;
+        border-radius: 18px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .manual-modal-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .manual-modal-header h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #1e293b;
+        font-weight: 650;
+      }
+
+      .manual-close {
+        background: #f1f5f9;
+        border: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 18px;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+      }
+
+      .manual-close:hover {
+        background: #e2e8f0;
+        color: #1e293b;
+      }
+
+      .manual-modal-body {
+        padding: 18px 22px 22px 22px;
+        overflow: auto;
+      }
+
+      .manual-modal-body h3 {
+        margin: 16px 0 8px;
+        color: #1e293b;
+        font-size: 1.05rem;
+      }
+
+      .manual-modal-body p,
+      .manual-modal-body li {
+        color: #64748b;
+        line-height: 1.7;
+        font-size: 0.95rem;
+      }
+
+      .manual-modal-body ul,
+      .manual-modal-body ol {
+        padding-left: 20px;
+        margin: 8px 0 0;
+      }
+
 
        .graph-overlay {
             position: fixed;
@@ -427,22 +543,35 @@
           transform: scale(1.01);
           transition: transform 0.15s ease;
         }
+        .manual.hidden { display: none; }
 
 
    </style>
 </head>
 <body>
+
+
    <div class="container">
        <!-- Header -->
        <div class="header">
-           <h1>GAMM Interactions</h1>
-           <p>Explore Nback, SST, and MID task interactions</p>
-       </div>
+        <div class="header-top">
+          <div>
+            <h1>GAMM Interactions</h1>
+            <p>Explore Nback, SST, and MID task interactions</p>
+          </div>
+
+          <button class="help-link" onclick="openManual()">📘 Manual</button>
+        </div>
+      </div>
+
 
        <!-- Breadcrumb -->
        <div class="breadcrumb" id="breadcrumb">
            <span class="current">Home</span>
        </div>
+
+          
+
 
        <!-- Home Page - Task Selection -->
        <div id="home-page">
@@ -544,11 +673,88 @@
        </div>
    </div>
 
+
+   <!-- ===== Manual Modal ===== -->
+<div id="manualOverlay" class="manual-overlay" onclick="closeManual(event)">
+  <div class="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="manual-modal-header">
+      <h2 id="manualTitle">User Guide</h2>
+      <button class="manual-close" aria-label="Close manual" onclick="closeManual()">×</button>
+    </div>
+
+    <div class="manual-modal-body">
+      <p>
+        This dashboard organizes GAMM interaction results across three tasks (nBack, SST, MID). Use it to browse regions,
+        review summary tables, and scan concatenated ROI grids for each contrast.
+      </p>
+
+      <h3>1) What’s in here</h3>
+      <ul>
+        <li><b>Tasks:</b> nBack (working memory), SST (inhibitory control), MID (reward processing).</li>
+        <li><b>Interaction types:</b> Performance interaction, Sex interaction, Sex-puberty interaction</li>
+        <li><b>Views:</b> Brain Regions, Summary Tables, Concatenated Images.</li>
+      </ul>
+
+      <h3>2) How to navigate</h3>
+      <ol>
+        <li>Start on <b>Home</b> and click a <b>Task</b> card (nBack / SST / MID).</li>
+        <li>Select an <b>Interaction Type</b> from the next screen.</li>
+        <li>Use the tabs:
+          <ul>
+            <li><b>Brain Regions</b>: click a region to open its plot.</li>
+            <li><b>Summary Tables</b>: scan significant effects across regions/contrasts.</li>
+            <li><b>Concatenated Images</b>: compare many ROIs quickly.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h3>3) Tips</h3>
+      <ul>
+        <li>Use <b>Concatenated Images</b> for scanning, then open ROIs in <b>Brain Regions</b> for detail.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+
    <script>
        let currentTask = '';
        let currentInteraction = '';
        let selectedContrast = '';
        let currentContentType = 'regions'; // 'regions' or 'summary'
+
+      function toggleManual() {
+        const manual = document.getElementById("manual");
+        manual.classList.toggle("hidden");
+        if (!manual.classList.contains("hidden")) {
+          manual.scrollIntoView({ behavior: "smooth" });
+        }
+      }
+
+      function openManual() {
+        const overlay = document.getElementById("manualOverlay");
+        overlay.style.display = "flex";
+        document.body.style.overflow = "hidden"; // prevent background scroll
+      }
+
+      function closeManual(e) {
+        // If called by clicking overlay, only close when clicking outside the modal
+        if (e && e.target && e.target.classList && !e.target.classList.contains("manual-overlay")) return;
+
+        const overlay = document.getElementById("manualOverlay");
+        overlay.style.display = "none";
+        document.body.style.overflow = ""; // restore scroll
+      }
+
+      // Close on ESC key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const overlay = document.getElementById("manualOverlay");
+          if (overlay && overlay.style.display === "flex") closeManual();
+        }
+      });
+
+
 
        // Data from JSON files
        const sexInteractionData = 
