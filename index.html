@@ -626,7 +626,7 @@
            <div class="slide-selector" id="content-selector">
                <div class="slide-btn active" onclick="selectContentType('regions')">Brain Regions</div>
                <div class="slide-btn" onclick="selectContentType('summary')">Summary Tables</div>
-               <div class="slide-btn" onclick="selectContentType('concatenate')">Concatenated Images</div>
+               <div class="slide-btn" onclick="selectContentType('concatenate')">ROI summary plots</div>
 
            </div>
 
@@ -685,14 +685,14 @@
     <div class="manual-modal-body">
       <p>
         This dashboard organizes GAMM interaction results across three tasks (nBack, SST, MID). Use it to browse regions,
-        review summary tables, and scan concatenated ROI grids for each contrast.
+        review summary tables, and ROI summary plots for each contrast.
       </p>
 
       <h3>1) What’s in here</h3>
       <ul>
         <li><b>Tasks:</b> nBack (working memory), SST (inhibitory control), MID (reward processing).</li>
         <li><b>Interaction types:</b> Performance interaction, Sex interaction, Sex-puberty interaction</li>
-        <li><b>Views:</b> Brain Regions, Summary Tables, Concatenated Images.</li>
+        <li><b>Views:</b> Brain Regions, Summary Tables, ROI summary plots.</li>
       </ul>
 
       <h3>2) How to navigate</h3>
@@ -703,15 +703,12 @@
           <ul>
             <li><b>Brain Regions</b>: click a region to open its plot.</li>
             <li><b>Summary Tables</b>: scan significant effects across regions/contrasts.</li>
-            <li><b>Concatenated Images</b>: compare many ROIs quickly.</li>
+            <li><b>ROI summary plots</b>: compare many ROIs quickly.</li>
           </ul>
         </li>
       </ol>
 
-      <h3>3) Tips</h3>
-      <ul>
-        <li>Use <b>Concatenated Images</b> for scanning, then open ROIs in <b>Brain Regions</b> for detail.</li>
-      </ul>
+      
     </div>
   </div>
 </div>
@@ -18935,9 +18932,7 @@ const sexPdsInteractionData = {
               </div>
             </div>
 
-            <div style="margin-top: 14px; color:#64748b; font-size: 0.85rem;">
-              Source folder: <span style="font-family: monospace;">concatenated_model2/</span>
-            </div>
+           
           `;
         }
 
