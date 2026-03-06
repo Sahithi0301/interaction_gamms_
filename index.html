@@ -307,27 +307,34 @@
             padding: 40px;
         }
 
-       .graph-container {
-            background: white;
-            border-radius: 20px;
-            padding: 60px 30px 30px 30px;
-            height: 98vh;
-            width: 98vw;
-            overflow: auto;
-            position: relative;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            display: flex;
-            flex-direction: column;
+        .graph-container{
+          background: white;
+          border-radius: 20px;
+          padding: 18px;            /* was 60px 30px 30px 30px */
+          height: 98vh;
+          width: 98vw;
+          overflow: hidden;         /* important: lets image area size cleanly */
+          position: relative;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+          display: flex;
+          flex-direction: column;
         }
 
        .graph-container h2 {
-           margin: 0 0 30px 0;
+           margin: 0 0 12px 0;
            padding: 0 40px 0 0;
            font-size: 1.8rem;
            color: #1e293b;
            line-height: 1.3;
            word-wrap: break-word;
        }
+
+       #graph-content{
+          flex: 1;
+          min-height: 0;            /* critical for flex overflow */
+          overflow: auto;
+          border-radius: 14px;
+        }
 
        .close-btn {
            position: absolute;
@@ -545,6 +552,21 @@
         }
         .manual.hidden { display: none; }
 
+        .concat-section {
+          display: flex;
+          flex-direction: column;
+          gap: 30px;
+        }
+
+        .concat-subtitle {
+          font-size: 1.05rem;
+          font-weight: 600;
+          color: #1e293b;
+          margin-bottom: 12px;
+        }
+
+
+
 
    </style>
 </head>
@@ -613,6 +635,14 @@
            <div class="cards-grid" id="interaction-cards">
                <!-- Will be populated dynamically -->
            </div>
+           <!-- Special overview grids (Split halves / 1 vs 4 visits) -->
+            <div id="special-overview" class="hidden">
+              <div class="contrast-list">
+                <h3 id="special-title">Overview</h3>
+                <div id="special-content"></div>
+              </div>
+            </div>
+
        </div>
 
        <!-- Contrast Page -->
@@ -18548,7 +18578,7 @@ const sexPdsInteractionData = {
 
        const taskData = {
            'nBack': {
-               interactions: ['Performance Interaction', 'Sex Interaction', 'Sex-Puberty Interaction'],
+            interactions: ['Performance Interaction', 'Sex Interaction', 'Sex-Puberty Interaction', 'Split halves', '1 vs 4 visits'],
                contrasts: {
                    'Performance Interaction': [
                        '0Back',
@@ -18569,7 +18599,7 @@ const sexPdsInteractionData = {
                }
            },
            'SST': {
-               interactions: ['Performance Interaction', 'Sex Interaction', 'Sex-Puberty Interaction'],
+            interactions: ['Performance Interaction', 'Sex Interaction', 'Sex-Puberty Interaction', 'Split halves', '1 vs 4 visits'],
                contrasts: {
                    'Performance Interaction': [
                        'Correct Stop vs Correct Go',
@@ -18586,7 +18616,7 @@ const sexPdsInteractionData = {
                }
            },
            'MID': {
-               interactions: ['Sex Interaction', 'Sex-Puberty Interaction'],
+               interactions: ['Sex Interaction', 'Sex-Puberty Interaction', 'Split halves', '1 vs 4 visits'],
                contrasts: {
                    'Sex Interaction': [
                        'Anticipation of Large Reward vs Neutral',
@@ -18885,56 +18915,155 @@ const sexPdsInteractionData = {
           // your folder is at repo root: /concatenated_model2/
           return basePath ? `${basePath}concatenated_model2/${fileName}` : `concatenated_model2/${fileName}`;
         }
+        function isOverviewInteraction(interaction) {
+          return interaction === 'Split halves' || interaction === '1 vs 4 visits';
+        }
 
-        function setupConcatenatedImages() {
-          const container = document.getElementById('concat-content');
+        function getOverviewFolder(interaction) {
+          if (interaction === 'Split halves') return 'split_halves';
+          if (interaction === '1 vs 4 visits') return '1vs4visits';
+          return '';
+        }
 
-          const leftFile  = getConcatenatedFileName(currentTask, currentInteraction, selectedContrast, 'LEFT');
-          const rightFile = getConcatenatedFileName(currentTask, currentInteraction, selectedContrast, 'RIGHT');
+        // contrasts that actually exist in these folders (matches your screenshot)
+        function getOverviewContrasts(task) {
+          if (task === 'nBack') return ['0Back', '2Back', '2Back vs 0Back'];
+          if (task === 'SST') return ['Correct Stop vs Correct Go', 'Incorrect Stop vs Correct Go'];
+          if (task === 'MID') return [
+            'Anticipation of Large Reward vs Neutral',
+            'Anticipation of Loss vs Neutral',
+            'Loss Positive vs Negative Feedback',
+            'Reward Positive vs Negative Feedback'
+          ];
+          return [];
+        }
 
-          if (!leftFile || !rightFile) {
-            container.innerHTML = `
-              <div style="text-align:center; padding: 30px; color:#64748b;">
-                No concatenated mapping found for this selection.
-              </div>
-            `;
+        function getOverviewFileName(task, contrast) {
+          // Use your existing mapping keys, but folder files look like: NBack_2_back_versus_0_back.png
+          const taskPrefixMap = { 'nBack': 'NBack', 'SST': 'SST', 'MID': 'MID' };
+          const prefix = taskPrefixMap[task] || task;
+
+          const key = getContrastKey(contrast); // e.g., all_2_back_versus_0_back
+          const stripped = key.replace(/^all_/, ''); // 2_back_versus_0_back
+
+          return `${prefix}_${stripped}.png`;
+        }
+
+        function getOverviewImagePath(folder, fileName) {
+          const isGitHubPages = window.location.hostname.includes('github.io');
+          const pathSegments = window.location.pathname.split('/').filter(s => s);
+          const repoName = pathSegments.length > 0 ? pathSegments[0] : '';
+          const basePath = isGitHubPages && repoName ? `/${repoName}/` : '';
+          return basePath
+            ? `${basePath}${folder}/${fileName}`
+            : `${folder}/${fileName}`;
+        }
+
+        function renderOverviewGrid() {
+          const wrap = document.getElementById('special-overview');
+          const title = document.getElementById('special-title');
+          const container = document.getElementById('special-content');
+
+          const folder = getOverviewFolder(currentInteraction);
+          const contrasts = getOverviewContrasts(currentTask);
+
+          title.textContent = `${currentInteraction} — ${currentTask} contrasts`;
+
+          if (!folder || contrasts.length === 0) {
+            container.innerHTML = `<div style="color:#64748b;padding:12px;">No overview contrasts configured.</div>`;
+            wrap.classList.remove('hidden');
             return;
           }
 
-          const leftPath  = getConcatenatedImagePath(leftFile);
-          const rightPath = getConcatenatedImagePath(rightFile);
-
-          document.getElementById('concat-title').textContent =
-            `${formatContrastName(selectedContrast)} - Concatenated Images`;
-
           container.innerHTML = `
             <div class="concat-grid">
-              <div class="concat-card">
-                <h4>Left Hemisphere</h4>
-                <img src="${leftPath}" alt="Left hemisphere concatenated image"
-                  style="cursor: zoom-in;"
-                  onclick="openImageOverlay(
-                    '${currentTask} • ${currentInteraction} • ${formatContrastName(selectedContrast)} • LEFT',
-                    '${leftPath}'
-                  )"
-                  onerror="this.outerHTML = '<div style=&quot;color:#b91c1c; padding:12px;&quot;><b>Missing:</b><br>${leftFile}</div>';">
-              </div>
-
-              <div class="concat-card">
-                <h4>Right Hemisphere</h4>
-                <img src="${rightPath}" alt="Right hemisphere concatenated image"
-                  style="cursor: zoom-in;"
-                  onclick="openImageOverlay(
-                    '${currentTask} • ${currentInteraction} • ${formatContrastName(selectedContrast)} • RIGHT',
-                    '${rightPath}'
-                  )"
-                  onerror="this.outerHTML = '<div style=&quot;color:#b91c1c; padding:12px;&quot;><b>Missing:</b><br>${rightFile}</div>';">
-              </div>
+              ${contrasts.map(c => {
+                const file = getOverviewFileName(currentTask, c);
+                const path = getOverviewImagePath(folder, file);
+                return `
+                  <div class="concat-card">
+                    <h4>${formatContrastName(c)}</h4>
+                    <img src="${path}"
+                      onclick="openImageOverlay('${currentInteraction} • ${currentTask} • ${formatContrastName(c)}','${path}')"
+                      onerror="this.outerHTML='<div style=&quot;color:#b91c1c;padding:12px&quot;>Missing: ${folder}/${file}</div>';">
+                  </div>
+                `;
+              }).join('')}
             </div>
+          `;
 
-           
+          wrap.classList.remove('hidden');
+        }
+
+
+      function setupConcatenatedImages() {
+          const container = document.getElementById('concat-content');
+
+          // Existing LEFT / RIGHT grids
+          const leftFile  = getConcatenatedFileName(currentTask, currentInteraction, selectedContrast, 'LEFT');
+          const rightFile = getConcatenatedFileName(currentTask, currentInteraction, selectedContrast, 'RIGHT');
+
+          const leftPath  = leftFile  ? getConcatenatedImagePath(leftFile)  : '';
+          const rightPath = rightFile ? getConcatenatedImagePath(rightFile) : '';
+
+          // NEW: Brain+ROI SIGNIFICANT image
+          const sigFile = getBrainSigSignificantFile(currentTask, currentInteraction, selectedContrast);
+          const sigPath = sigFile ? getBrainSigImagePath(sigFile) : '';
+
+          document.getElementById('concat-title').textContent =
+            `${formatContrastName(selectedContrast)} - ROI Summary Plots`;
+
+          container.innerHTML = `
+            <div class="concat-section">
+
+              <!-- GRID 1: Hemisphere-wise -->
+              <div>
+                <div class="concat-subtitle">Hemisphere-wise ROI summaries</div>
+                <div class="concat-grid">
+                  <div class="concat-card">
+                    <h4>Left Hemisphere</h4>
+                    <img src="${leftPath}"
+                      onclick="openImageOverlay(
+                        '${currentTask} • ${currentInteraction} • ${formatContrastName(selectedContrast)} • LEFT',
+                        '${leftPath}'
+                      )"
+                      onerror="this.outerHTML='<div style=&quot;color:#b91c1c;padding:12px&quot;>Missing: ${leftFile}</div>';">
+                  </div>
+
+                  <div class="concat-card">
+                    <h4>Right Hemisphere</h4>
+                    <img src="${rightPath}"
+                      onclick="openImageOverlay(
+                        '${currentTask} • ${currentInteraction} • ${formatContrastName(selectedContrast)} • RIGHT',
+                        '${rightPath}'
+                      )"
+                      onerror="this.outerHTML='<div style=&quot;color:#b91c1c;padding:12px&quot;>Missing: ${rightFile}</div>';">
+                  </div>
+                </div>
+              </div>
+
+              <!-- GRID 2: Brain + ROI SIGNIFICANT -->
+              <div>
+                <div class="concat-subtitle">Significant ROIs (p &lt; 0.05)</div>
+                <div class="concat-grid">
+                  <div class="concat-card">
+                    <h4>Brain + ROI (Significant only)</h4>
+                    <img src="${sigPath}"
+                      onclick="openImageOverlay(
+                        '${currentTask} • ${currentInteraction} • ${formatContrastName(selectedContrast)} • Significant ROIs',
+                        '${sigPath}',
+                        '${currentInteraction}'
+
+                      )"
+                      onerror="this.outerHTML='<div style=&quot;color:#b91c1c;padding:12px&quot;>Missing: ${sigFile}</div>';">
+                  </div>
+                </div>
+              </div>
+
+            </div>
           `;
         }
+
 
        async function getImageData(regionName) {
            try {
@@ -19012,21 +19141,33 @@ const sexPdsInteractionData = {
           
            // Set first interaction as default
            currentInteraction = interactions[0];
+           // Render default selection properly
+          selectInteraction(currentInteraction);
+
        }
 
        function selectInteraction(interaction) {
-           currentInteraction = interaction;
-          
-           // Update active button
-           document.querySelectorAll('.slide-btn').forEach(btn => {
-               btn.classList.remove('active');
-               if (btn.textContent === interaction) {
-                   btn.classList.add('active');
-               }
-           });
-          
-           showInteractionCards();
-       }
+        currentInteraction = interaction;
+
+        // Update active button ONLY in interaction selector (don’t accidentally touch content-selector tabs)
+        document.querySelectorAll('#interaction-selector .slide-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.textContent === interaction) btn.classList.add('active');
+        });
+
+        const cards = document.getElementById('interaction-cards');
+        const special = document.getElementById('special-overview');
+
+        if (isOverviewInteraction(currentInteraction)) {
+          cards.innerHTML = '';
+          special.classList.remove('hidden');
+          renderOverviewGrid();
+        } else {
+          special.classList.add('hidden');
+          showInteractionCards();
+        }
+      }
+
 
        function showInteractionCards() {
            const cardsContainer = document.getElementById('interaction-cards');
@@ -19305,7 +19446,7 @@ const sexPdsInteractionData = {
                    // Image loaded successfully
                    graphContent.innerHTML = `
                        <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;">
-                           <div style="background: #f8fafc; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 95%; max-height: 85%; overflow: auto;">
+                           <div style="background: #f8fafc; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 100%; max-height: 100%; overflow: auto;">
                                <img src="${imagePath}"
                                    style="display: block; max-width: 100%; height: auto; border-radius: 12px;"
                                    alt="Statistical Analysis for ${formatRegionName(regionName)}">
@@ -19326,36 +19467,72 @@ const sexPdsInteractionData = {
        }
 
        
-       function openImageOverlay(title, imagePath) {
-        document.getElementById('graph-title').textContent = title;
+     function openImageOverlay(title, imagePath, interactionType) {
+  document.getElementById('graph-title').textContent = title;
 
-        const graphContent = document.getElementById('graph-content');
+  const graphContent = document.getElementById('graph-content');
 
-        // Loading state
-        graphContent.innerHTML = `
-          <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
-            <div style="text-align: center;">
-              <div class="loading" style="font-size: 2rem; margin-bottom: 20px;">⟳</div>
-              <p style="color: #64748b; font-size: 1.1rem;">Loading image...</p>
-            </div>
-          </div>
-        `;
+  graphContent.innerHTML = `
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
+      <div style="text-align: center;">
+        <div class="loading" style="font-size: 2rem; margin-bottom: 20px;">⟳</div>
+        <p style="color: #64748b; font-size: 1.1rem;">Loading image...</p>
+      </div>
+    </div>
+  `;
 
-        document.getElementById('graph-overlay').style.display = 'flex';
-        document.body.style.overflow = 'hidden';
+  document.getElementById('graph-overlay').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
 
-        const img = new Image();
-        img.onload = function () {
-          graphContent.innerHTML = `
-            <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;">
-              <div style="background: #f8fafc; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 95%; max-height: 85%; overflow: auto;">
-                <img src="${imagePath}"
-                    style="display:block; max-width: 100%; height:auto; border-radius: 12px;"
-                    alt="${title}">
-              </div>
-            </div>
-          `;
-        };
+  const img = new Image();
+  img.onload = function () {
+
+ 
+   const isPerf = imagePath.includes("_perf");
+
+
+const legendHTML = isPerf
+  ? `
+    <div style="padding: 8px 14px 0 14px; font-size: 18px; color: #334155;">
+      <span style="display:inline-block;width:22px;height:3px;background:#F8766D;vertical-align:middle;border-radius:2px;"></span>
+      <span style="margin-right:18px;">Low </span>
+
+      <span style="display:inline-block;width:22px;height:3px;background:#619CFF;vertical-align:middle;border-radius:2px;"></span>
+      <span style="margin-right:18px;">Medium</span>
+
+      <span style="display:inline-block;width:22px;height:3px;background:#00BA38;vertical-align:middle;border-radius:2px;"></span>
+      <span>High</span>
+    </div>
+  `
+  : `
+    <div style="padding: 8px 14px 0 14px; font-size: 18px; color: #334155;">
+      <span style="display:inline-block;width:22px;height:3px;background:#F8766D;vertical-align:middle;border-radius:2px;"></span>
+      <span style="margin-right:18px;">Male</span>
+
+      <span style="display:inline-block;width:22px;height:3px;background:#619CFF;vertical-align:middle;border-radius:2px;"></span>
+      <span>Female</span>
+    </div>
+  `;
+
+
+    graphContent.innerHTML = `
+      <div style="height:100%; width:100%; display:flex; flex-direction:column;">
+        ${legendHTML}
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; padding: 10px;">
+          <img id="overlay-img" src="${imagePath}"
+            style="max-width:100%; max-height:100%; width:auto; height:auto; border-radius:12px; display:block; transform-origin:center center;"
+            alt="${title}">
+        </div>
+      </div>
+    `;
+
+    // if you use zoom binding, do it here:
+    // enableWheelZoom(document.getElementById("overlay-img"));
+  };
+
+  
+
+
 
         img.onerror = function () {
           graphContent.innerHTML = `
@@ -19371,6 +19548,27 @@ const sexPdsInteractionData = {
         img.src = imagePath;
       }
 
+
+
+      function getBrainSigSignificantFile(task, interaction, contrast) {
+      const folderName = getFolderName(task, interaction, contrast);
+      if (!folderName) return '';
+
+      // remove "_interaction"
+      const base = folderName.replace('_interaction', '');
+
+      return `${base}.png`;
+    }
+
+    function getBrainSigImagePath(fileName) {
+      const isGitHubPages = window.location.hostname.includes('github.io');
+      const pathSegments = window.location.pathname.split('/').filter(s => s);
+      const repoName = pathSegments.length > 0 ? pathSegments[0] : '';
+      const basePath = isGitHubPages && repoName ? `/${repoName}/` : '';
+      return basePath
+        ? `${basePath}brain+sig_images/${fileName}`
+        : `brain+sig_images/${fileName}`;
+    }
 
 
 
